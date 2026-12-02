@@ -11,7 +11,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { buildDossier, DossierError } from "./vendor/makefun-game.ts";
@@ -23,11 +23,32 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 // The dossier library writes nothing itself: stage the game and the
 // screenshots under the output directory first, then build the dossier
 // from what is staged there.
-mkdirSync(out, { recursive: true });
-cpSync(join(here, "game"), join(out, "game"), { recursive: true });
-mkdirSync(join(out, "screenshots"), { recursive: true });
+//
+// Copy a tree WITHOUT inheriting the source's modes: the grader mounts
+// the repo read-only (directories 0555, files 0444), and cpSync would
+// copy those modes, leaving read-only files and directories in /output.
+// Create every directory 0755 and every file 0644 instead, so the
+// platform can read the outputs as another user.
+function copyTree(src: string, dest: string): void {
+  mkdirSync(dest, { recursive: true, mode: 0o755 });
+  for (const entry of readdirSync(src, { withFileTypes: true })) {
+    const from = join(src, entry.name);
+    const to = join(dest, entry.name);
+    if (entry.isDirectory()) {
+      copyTree(from, to);
+    } else if (entry.isFile()) {
+      // writeFileSync's mode only applies to newly created files; the
+      // explicit chmod covers a file left over from an earlier run.
+      writeFileSync(to, readFileSync(from), { mode: 0o644 });
+      chmodSync(to, 0o644);
+    }
+  }
+}
+
+mkdirSync(out, { recursive: true, mode: 0o755 });
+copyTree(join(here, "game"), join(out, "game"));
 if (existsSync(join(here, "screenshots"))) {
-  cpSync(join(here, "screenshots"), join(out, "screenshots"), { recursive: true });
+  copyTree(join(here, "screenshots"), join(out, "screenshots"));
 }
 
 // The scorer's own caps (reference/gate.json): the text cap shapes the
@@ -45,7 +66,9 @@ const caps: DossierCaps = {
 };
 
 try {
-  writeFileSync(join(out, "dossier.json"), buildDossier(out, caps));
+  const dossierPath = join(out, "dossier.json");
+  writeFileSync(dossierPath, buildDossier(out, caps), { mode: 0o644 });
+  chmodSync(dossierPath, 0o644);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; the grader keeps a run's
@@ -57,6 +80,10 @@ try {
 // The platform collects the outputs as another user than the one this
 // program runs as: leave every staged file readable by everyone (0644)
 // and every staged directory traversable (0755) before exiting.
+// NOTE: never chmod /output itself — in the grader it is a root-owned
+// mount point, and chmod on it fails EPERM as the unprivileged user,
+// which used to abort the whole run with exit 1. Only entries inside
+// /output are ever chmodded, and /output itself is left untouched.
 function makeWorldReadable(dir: string): void {
   for (const entry of readdirSync(dir)) {
     const path = join(dir, entry);
@@ -69,5 +96,4 @@ function makeWorldReadable(dir: string): void {
     }
   }
 }
-chmodSync(out, 0o755);
 makeWorldReadable(out);
