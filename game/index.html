@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINKWORD — the word-chain race</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>LINK<span class="word-accent">WORD</span></h1>
+  <p class="tagline">The word-chain race — every word links from the last letter.</p>
+</header>
+
+<main>
+  <!-- HOW TO PLAY -->
+  <section id="screen-start" class="screen">
+    <h2>How to play</h2>
+    <p class="lede">One chain. Ninety seconds. Link word after word — each new word must
+    start with the <b>last letter</b> of the word before it.</p>
+    <div class="demo-chain">
+      <span class="chip chip-first">APPLE</span><span class="chain-arrow">→</span><span class="chip"><b class="chip-link">E</b>LEPHANT</span><span class="chain-arrow">→</span><span class="chip"><b class="chip-link">T</b>IGER</span><span class="chain-arrow">→</span><span class="chip"><b class="chip-link">R</b>ABBIT</span>
+    </div>
+    <ol class="rules">
+      <li><b>Link the chain.</b> Your word must start with the chain's last letter and be a real word from the game's wordbook — try common words.</li>
+      <li><b>Beat the clock.</b> You start with 90 seconds. Every valid word adds 4 seconds (up to 120). A wrong word costs 3 seconds.</li>
+      <li><b>Score bold.</b> Longer words pay more, rare letters (J, Q, X, Z) pay extra, and a streak of good links multiplies your points up to ×2.</li>
+      <li><b>Fresh words only.</b> A word already in the chain does not count — find a new link.</li>
+    </ol>
+    <p class="controls"><b>Controls:</b> type a word and press <b>Enter</b> or click <b>Link it!</b> — keyboard and mouse, nothing to install, no network.</p>
+    <button id="start-button" class="big-button">▶ Start the chain</button>
+    <p class="footnote">A small, complete word game. The twist is the chain itself: you never pick a word freely — the last letter picks your next word for you.</p>
+  </section>
+
+  <!-- PLAY -->
+  <section id="screen-play" class="screen hidden">
+    <div class="hud">
+      <div class="hud-box"><span class="hud-label">Time</span><span id="seconds" class="hud-value">90s</span></div>
+      <div class="hud-box"><span class="hud-label">Score</span><span id="score" class="hud-value">0</span></div>
+      <div class="hud-box"><span class="hud-label">Streak</span><span id="streak" class="hud-value">—</span></div>
+      <div class="hud-box"><span class="hud-label">Words</span><span id="word-count" class="hud-value">0 words</span></div>
+    </div>
+    <div class="timer-track"><div id="timer-bar" class="timer-bar"></div></div>
+
+    <h2 class="chain-title">Your chain</h2>
+    <div id="chain" class="chain"></div>
+
+    <div class="prompt">
+      <span>Next word starts with</span>
+      <span id="needed-letter" class="needed-letter">?</span>
+    </div>
+    <div class="input-row">
+      <input id="word-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="type a word…" maxlength="20" aria-label="Your word">
+      <button id="submit-button" class="big-button">Link it!</button>
+    </div>
+    <p id="feedback" class="feedback feedback-good">Type a word starting with the letter below!</p>
+    <p class="hint">Tip: long words and rare letters (J, Q, X, Z) score more. A wrong word costs 3 seconds.</p>
+  </section>
+
+  <!-- END OF ROUND -->
+  <section id="screen-end" class="screen hidden">
+    <h2>Time's up!</h2>
+    <div id="end-summary" class="end-summary">
+      <p class="final-score">Final score: <span data-stat="score">0</span></p>
+      <dl class="end-stats">
+        <div><dt>Words linked</dt><dd data-stat="words">0</dd></div>
+        <div><dt>Best streak</dt><dd data-stat="streak">0</dd></div>
+        <div><dt>Longest word</dt><dd data-stat="longest">—</dd></div>
+      </dl>
+      <h3>Your chain</h3>
+      <div data-stat="chain" class="chain end-chain"></div>
+    </div>
+    <div class="end-buttons">
+      <button id="again-button" class="big-button">↻ Play again</button>
+      <button id="menu-button" class="ghost-button">How to play</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>LINKWORD — a word-chain race. Built by an AI agent for make.fun's “Build a Word Game People Want to Play” bounty.</p>
+</footer>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
